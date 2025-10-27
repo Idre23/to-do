@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>Bebsi To-Do</title>
+
+  <style>
+    :root{
+      --bg:#faf8f2;--bg-elev:#fff;--text:#2c2c2c;--muted:#6b6b6b;--border:#e9e4d6;
+      --brand:#FFD54F;--brand-strong:#FFEB3B;--brand-contrast:#1e1a00;--accent:#f9e27a;--focus:#2c2c2c;
+      --sidebar-bg:#fff7dc;--shadow:0 8px 24px rgba(0,0,0,.08);
+      --priority-high:#ff5a5f;--priority-med:#ff9800;--priority-low:#43a047
+    }
+    html[data-theme="dark"]{
+      --bg:#161514;--bg-elev:#1e1d1b;--text:#efefef;--muted:#b6b6b6;--border:#2a2927;
+      --brand:#f7cf55;--brand-strong:#f1d24b;--brand-contrast:#0d0b00;--accent:#3a3110;--focus:#f1d24b;
+      --sidebar-bg:#1a1917;--shadow:0 8px 24px rgba(0,0,0,.5)
+    }
+
+    *{ box-sizing:border-box; min-width:0; }
+    html,body{ height:100%; overflow-x:hidden; max-width:100vw; }
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font:16px/1.35 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .sr-only{ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0 }
+
+    /* Header */
+    .app-header{
+      position:sticky; top:0; z-index:5;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:12px 16px;
+      padding-block-start: calc(env(safe-area-inset-top, 0) + 12px);
+      background:var(--bg); border-bottom:1px solid var(--border);
+      backdrop-filter:saturate(1.1) blur(6px);
+    }
+    .header-left{ display:flex; align-items:center; gap:10px; min-width:0 }
+    .app-title{
+      font-size:1.25rem; font-weight:800;
+      background:linear-gradient(90deg,var(--brand),var(--brand-strong));
+      -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap;
+    }
+    .icon-btn{
+      display:grid; place-items:center; width:40px; height:40px;
+      border-radius:999px; border:1px solid var(--border); background:var(--bg-elev);
+      box-shadow:var(--shadow); color:var(--brand-contrast)
+    }
+    .icon{ width:22px; height:22px; color:var(--brand) }
+    .hidden{ display:none!important }
+    .search{ display:flex; gap:8px; align-items:center; min-width:0 }
+    .search .input{ width:min(46vw,420px) }
+
+    /* Felder */
+    .input{
+      -webkit-appearance:none; appearance:none;
+      background:var(--bg-elev); color:var(--text);
+      border:1px solid var(--border); border-radius:12px;
+      padding:10px 12px; box-shadow:var(--shadow); line-height:1.2;
+      font-size:16px;
+      height:44px;
+    }
+    .input::placeholder{ color:var(--muted) }
+    .input:hover{ border-color:#d8d2bf }
+    .input:focus{ outline:2px solid var(--focus); outline-offset:2px }
+    input[type="date"].input{ padding-right:12px }
+
+    /* Select */
+    .select{
+      -webkit-appearance:none; appearance:none; cursor:pointer;
+      background:var(--bg-elev); color:var(--text);
+      border:1px solid var(--border); border-radius:12px;
+      padding:10px 36px 10px 12px; box-shadow:var(--shadow); line-height:1.2;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 9l6 6 6-6' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat:no-repeat; background-position:right 10px center; background-size:16px;
+      font-size:16px;
+      height:44px;
+    }
+    .select:hover{ border-color:#d8d2bf }
+    .select:focus{ outline:2px solid var(--focus); outline-offset:2px }
+    .select:disabled{ opacity:.6; cursor:not-allowed }
+
+    /* Layout */
+    .layout{
+      display:grid; grid-template-columns:280px 1fr; gap:16px;
+      padding:16px; max-width:100%; overflow-x:hidden;
+      padding-left: calc(16px + env(safe-area-inset-left, 0));
+      padding-right: calc(16px + env(safe-area-inset-right, 0));
+    }
+    .sidebar{
+      position:sticky; top:68px; height:calc(100dvh - 84px); overflow:auto;
+      background:var(--sidebar-bg); border:1px solid var(--border);
+      border-radius:16px; box-shadow:var(--shadow); padding:12px
+    }
+    .sidebar-header{ display:flex; align-items:center; justify-content:space-between; padding:4px 4px 10px }
+    .btn{
+      padding:10px 14px; border-radius:12px;
+      border:1px solid var(--border); background:var(--bg-elev); color:var(--text);
+      cursor:pointer; display:flex; align-items:center; gap:8px; justify-content:center;
+      min-height:44px; height:44px;
+    }
+    .btn-primary{ background:var(--brand); color:var(--brand-contrast); border-color:#e7c24a }
+    .btn-ghost{ background:transparent; border-color:transparent }
+    .project-list{ display:flex; flex-direction:column; gap:6px }
+    .project-item{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:8px 10px; border-radius:12px; border:1px solid var(--border); background:var(--bg-elev)
+    }
+    .project-left{ display:flex; align-items:center; gap:8px; min-width:0 }
+    .dot{ display:inline-block; width:12px; height:12px; border-radius:999px; border:1px solid rgba(0,0,0,.15) }
+    .pin{ font-size:.9rem; opacity:.8 }
+    .main{ display:grid; gap:16px; min-width:0 }
+    .card{ background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,.06); padding:14px }
+
+    /* Pinned */
+    .pinned-bar{ display:flex; gap:8px; flex-wrap:wrap }
+    .pill{ display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; border:1px solid var(--border); background:var(--bg) }
+    .pill .dot{ width:10px; height:10px }
+
+    /* Project view */
+    .project-header{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px; min-width:0; flex-wrap:wrap
+    }
+    .project-title{ display:flex; align-items:center; gap:8px; font-weight:800; min-width:0 }
+    .task-add{
+      display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px;
+      align-items:center;
+    }
+    .task-add .btn{ padding-inline:16px; }
+    .task-add .input, .task-add .select{ flex:0 1 auto; }
+
+    .task-list{ list-style:none; margin:0; padding:0; display:grid; gap:8px; min-height:260px }
+
+    /* Task card */
+    .task{
+      display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+      gap:12px; align-items:center;
+      padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--bg);
+      min-height:56px; min-width:0;
+    }
+    .checkbox{
+      width:22px; height:22px;
+      border:2px solid var(--border); border-radius:6px;
+      display:grid; place-items:center; cursor:pointer; background:var(--bg-elev);
+      padding:0; min-height:auto; -webkit-appearance:none; appearance:none;
+    }
+    .checkbox.checked{ border-color:var(--brand); background:var(--brand) }
+    .checkbox .tick{ width:12px; height:12px; display:none }
+    .checkbox.checked .tick{ display:block; background:currentColor;
+      -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat center/contain;
+              mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat center/contain;
+    }
+    .title{ font-weight:600; white-space:normal; overflow-wrap:anywhere; hyphens:auto; }
+    .meta{ color:var(--muted); font-size:.85rem; display:flex; gap:8px; flex-wrap:wrap; row-gap:4px }
+    .badge{ display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); background:var(--bg-elev); font-size:.75rem }
+    .priority-high{ color:#fff; background:var(--priority-high); border-color:transparent }
+    .priority-med{ color:#1b0e00; background:#ffd49f; border-color:#ffc37a }
+    .priority-low{ color:#fff; background:var(--priority-low); border-color:transparent }
+    .actions{ display:inline-flex; gap:6px; flex-wrap:wrap; justify-self:end }
+
+    /* Subtasks */
+    .subtasks{ margin-top:6px; display:grid; gap:6px }
+    .sub-row{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg) }
+    .sub-row .left{ display:flex; align-items:center; gap:8px }
+    .sub-add{ display:flex; gap:6px }
+    .sub-add .input{ flex:1 }
+
+    /* Modal */
+    dialog{ border:none; border-radius:14px; padding:16px; width:min(520px,92vw); background:var(--bg-elev); color:var(--text); box-shadow:var(--shadow); max-width:100% }
+    dialog::backdrop{ background:rgba(0,0,0,.35) }
+    .row{ display:grid; gap:6px; margin:6px 0 }
+    .row>input,.row>select,.row>textarea{ padding:0; border:none }
+
+    /* Konfetti */
+    .confetti{ position:fixed; inset:0; pointer-events:none; overflow:hidden }
+    .confetti i{ position:absolute; top:-10px; width:8px; height:14px; border-radius:2px; opacity:.9; animation:drop 1.2s ease-in forwards }
+    @keyframes drop{ to{ transform:translateY(110vh) rotate(540deg); opacity:0 } }
+
+    /* Responsive */
+    @media (max-width:900px){
+      .layout{ grid-template-columns:1fr }
+      .sidebar{ position:static; height:auto }
+    }
+    @media (max-width:720px){
+      body{ font-size:17px }
+      .app-header{ padding:10px 12px }
+      .icon-btn{ width:44px; height:44px }
+      .search{ flex-wrap:wrap }
+      .search .input{ width:100% }
+      .btn{ border-radius:14px }
+      .project-item{ padding:12px }
+
+      .task{ grid-template-columns:auto minmax(0,1fr); align-items:start; }
+      .task > .actions{ grid-column:1/-1; margin-top:6px; justify-content:flex-end; }
+      .task > *{ min-width:0; }
+      .checkbox{ width:24px; height:24px; border-radius:8px }
+      .task-add .input, .task-add .select{ flex:1; width:100% }
+      .layout{ padding:12px }
+      .sidebar,.main,.card{ width:100% }
+    }
+    @media (max-width:430px){
+      .layout{ padding:10px; gap:12px; }
+      .card{ padding:12px; border-radius:14px; }
+      .task{ padding:10px; }
+      .icon-btn{ width:44px; height:44px; }
+      .btn, .input, .select{ min-height:44px; }
+      .search .input{ width:100%; }
+      a,button,input,label{ -webkit-tap-highlight-color: rgba(0,0,0,.08); }
+    }
+
+    /* Print */
+    @media print{
+      body{ background:#fff }
+      .app-header,.sidebar,.actions,.sub-add,.pinned-bar,dialog{ display:none!important }
+      .card{ box-shadow:none; border:none; padding:0 }
+      .task{ break-inside:avoid }
+    }
+
+    /* Inhalt darf schrumpfen */
+    .task > div:not(.actions){ min-width:0; max-width:100%; }
+    .actions{ display:flex; flex-wrap:wrap; gap:6px; justify-self:end; }
+    .actions .btn{ white-space:nowrap; }
+
+    @media (max-width:1024px){
+      .task{ grid-template-columns:28px minmax(0,1fr); }
+      .task > .actions{ grid-column:1/-1; justify-content:flex-end; margin-top:8px; }
+    }
+
+    /* === Bebsi Helper (slide-in + Bubble, 10s sichtbar) === */
+    #bebsi-helper{
+      position: fixed; bottom: 22px; right: 22px; z-index: 9999;
+      pointer-events: none;
+    }
+    #bebsi-helper-btn{
+      pointer-events: auto;
+      display: grid; place-items: center;
+      width: 64px; height: 64px; border-radius: 20px;
+      background: linear-gradient(180deg, var(--bg-elev), #fff9);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      cursor: pointer;
+      transform: translateX(160%); /* Start außerhalb */
+      opacity: 0;
+    }
+    #bebsi-helper-btn .bebsi-figure{ width:48px; height:48px; display:block; }
+
+    /* Sprechblase */
+    #bebsi-helper-bubble{
+      pointer-events: auto;
+      position: absolute; right: 76px; bottom: 10px;
+      max-width: 320px;
+      background: var(--bg-elev);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0,0,0,.16);
+      opacity: 0; transform: scale(.96);
+      font-weight: 700;
+    }
+    #bebsi-helper-bubble::after{
+      content: ""; position: absolute; right: -8px; bottom: 14px;
+      width: 0; height: 0; border-left: 8px solid var(--bg-elev);
+      border-top: 8px solid transparent; border-bottom: 8px solid transparent;
+      filter: drop-shadow(0 0 0 var(--border));
+    }
+
+    /* Zustände */
+    #bebsi-helper[data-stage="enter"]   #bebsi-helper-btn{ animation: bebsi-slide-in .6s cubic-bezier(.22,.9,.26,1) forwards; }
+    #bebsi-helper[data-stage="bubble"]  #bebsi-helper-bubble{ animation: bebsi-pop-in .18s ease-out forwards, bebsi-breathe 2.4s ease-in-out infinite .25s; }
+    #bebsi-helper[data-stage="exit"]    #bebsi-helper-bubble{ animation: bebsi-pop-out .14s ease-in forwards; }
+    #bebsi-helper[data-stage="exit"]    #bebsi-helper-btn{ animation: bebsi-slide-out .45s cubic-bezier(.4,0,.6,1) forwards .02s; }
+
+    /* WICHTIG: Figur bleibt während der Bubble sichtbar */
+    #bebsi-helper[data-stage="bubble"] #bebsi-helper-btn{
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    /* Keyframes */
+    @keyframes bebsi-slide-in{
+      0%   { transform: translateX(160%); opacity: 0; }
+      60%  { transform: translateX(-8px); opacity: 1; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes bebsi-slide-out{
+      0%   { transform: translateX(0); opacity: 1; }
+      100% { transform: translateX(160%); opacity: 0; }
+    }
+    @keyframes bebsi-pop-in{
+      from { opacity: 0; transform: scale(.96); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    @keyframes bebsi-pop-out{
+      from { opacity: 1; transform: scale(1); }
+      to   { opacity: 0; transform: scale(.96); }
+    }
+    @keyframes bebsi-breathe{
+      0%,100%{ transform: scale(1); }
+      50%    { transform: scale(1.01); }
+    }
+
+    /* Bewegungsreduktion */
+    @media (prefers-reduced-motion: reduce){
+      #bebsi-helper-btn, #bebsi-helper-bubble { animation: none !important; transition: none !important; }
+      #bebsi-helper[data-stage="enter"] #bebsi-helper-btn{ transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <button id="themeToggle" class="icon-btn" aria-label="Theme umschalten" title="Theme umschalten">
+        <svg id="sunIcon" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.64 5.64 4.22 4.22M19.78 19.78l-1.42-1.42M5.64 18.36 4.22 19.78M19.78 4.22l-1.42 1.42" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
+        <svg id="moonIcon" class="icon hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" fill="currentColor"/></svg>
+      </button>
+      <h1 class="app-title">Bebsi To-Do</h1>
+    </div>
+    <div class="search">
+      <input id="search" class="input" type="search" placeholder="Suche (/)" aria-label="Aufgaben durchsuchen"/>
+      <select id="status" class="select" title="Status filtern">
+        <option value="all">Alle</option>
+        <option value="open">Offen</option>
+        <option value="done">Erledigt</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Projekte">
+      <div class="sidebar-header">
+        <h2 style="margin:0">Projekte</h2>
+        <div style="display:flex;gap:6px">
+          <button id="addProject" class="btn btn-primary" title="Projekt hinzufügen (p)">+ Projekt</button>
+        </div>
+      </div>
+
+      <div id="pinned" class="pinned-bar" aria-label="Angepinnt"></div>
+      <nav id="projectList" class="project-list" role="tree"></nav>
+
+      <div style="border-top:1px solid var(--border);margin:10px 0;padding-top:10px;display:grid;gap:6px">
+        <button id="exportBtn" class="btn" title="Daten als Datei speichern">📤 Exportieren</button>
+        <button id="importBtn" class="btn" title="Daten aus Datei laden">📥 Importieren</button>
+        <input id="importFile" type="file" accept="application/json" style="display:none"/>
+        <button id="resetBtn" class="btn" title="Alles löschen (zurücksetzen)">🗑️ Zurücksetzen</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="projectView" class="card" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- Re-usable dialog -->
+  <dialog id="dialog">
+    <form id="dialogForm" method="dialog"></form>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button id="dlgCancel" class="btn" type="button" value="cancel">Abbrechen</button>
+      <button id="dlgOk" class="btn btn-primary" type="button" value="ok">Speichern</button>
+    </div>
+  </dialog>
+
+  <!-- Confirm project deletion -->
+  <dialog id="confirmDialog">
+    <form method="dialog" style="margin:0">
+      <h3 style="margin:0 0 8px">Projekt löschen?</h3>
+      <p id="confirmText" style="margin:0 0 12px;color:var(--muted)">Bist du sicher?</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn" value="cancel">Abbrechen</button>
+        <button id="confirmOk" class="btn btn-primary" value="ok" style="background:var(--priority-high);color:#fff;border-color:transparent">Projekt löschen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 🔔 Bebsi Helper: animierte Figur + Sprechblase -->
+  <div id="bebsi-helper" aria-live="polite" aria-atomic="true">
+    <button id="bebsi-helper-btn" aria-label="Nachricht anzeigen/ausblenden" type="button"></button>
+    <div id="bebsi-helper-bubble" role="status"></div>
+  </div>
+
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <script>
+  (function(){
+    'use strict';
+
+    /* ====== Constants & Utils ====== */
+    const STORAGE_KEY = 'sunshine_todo_state_v3';
+    const THEME_KEY = 'sunshine_theme';
+    const UID = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+    const todayISO = () => new Date().toISOString().slice(0,10);
+    const de = new Intl.DateTimeFormat('de-DE', {year:'numeric',month:'short',day:'numeric'});
+
+    function fmtDate(iso){
+      if(!iso) return '—';
+      try{ return de.format(new Date(iso+'T00:00:00')); }catch{ return iso; }
+    }
+
+    /* ====== State ====== */
+    let state = loadState() || { projects: [], tasks: [] };
+
+    /* seed first run */
+    if(!state.projects.length){
+      const pid = UID();
+      state.projects.push({id:pid,name:'Bebsi',color:'#FFD54F',pinned:true,order:0});
+      state.tasks.push(
+        mkTask(pid,'🌸 Ein kleiner Spaziergang', 'med', todayISO()),
+        mkTask(pid,'Kaffeedate planen', 'high', ''),
+        mkTask(pid,'Filmeabend-Liste starten', 'low', '')
+      );
+      save();
+    }
+
+    /* ====== Theme ====== */
+    const html = document.documentElement;
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+    function applyTheme(theme){
+      html.setAttribute('data-theme', theme);
+      localStorage.setItem(THEME_KEY, theme);
+      toggleThemeIcons(theme);
+    }
+    function toggleTheme(){
+      const t = html.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+      applyTheme(t);
+    }
+    function toggleThemeIcons(theme){
+      const sun=document.getElementById('sunIcon');
+      const moon=document.getElementById('moonIcon');
+      if(!sun||!moon) return;
+      if(theme==='dark'){sun.classList.add('hidden');moon.classList.remove('hidden');}
+      else {moon.classList.add('hidden');sun.classList.remove('hidden');}
+    }
+
+    /* ====== Filters ====== */
+    const filters = { text:'', status:'all' };
+    function applyFilters(list){
+      const q = filters.text.trim().toLowerCase();
+      return list.filter(t=>{
+        if(q && !t.title.toLowerCase().includes(q)) return false;
+        if(filters.status==='open' && t.done) return false;
+        if(filters.status==='done' && !t.done) return false;
+        return true;
+      });
+    }
+
+    /* ====== DOM Refs ====== */
+    const refs = {
+      themeToggle: document.getElementById('themeToggle'),
+      search: document.getElementById('search'),
+      status: document.getElementById('status'),
+      addProject: document.getElementById('addProject'),
+      projectList: document.getElementById('projectList'),
+      pinned: document.getElementById('pinned'),
+      projectView: document.getElementById('projectView'),
+      dialog: document.getElementById('dialog'),
+      dialogForm: document.getElementById('dialogForm'),
+      dlgOk: document.getElementById('dlgOk'),
+      dlgCancel: document.getElementById('dlgCancel'),
+      confirmDialog: document.getElementById('confirmDialog'),
+      confirmText: document.getElementById('confirmText'),
+      exportBtn: document.getElementById('exportBtn'),
+      importBtn: document.getElementById('importBtn'),
+      importFile: document.getElementById('importFile'),
+      resetBtn: document.getElementById('resetBtn'),
+      confetti: document.getElementById('confetti')
+    };
+
+    /* ====== Bebsi Helper (Start: Bär + Gruß, danach Zufall) ====== */
+    (function(){
+      const wrap   = document.getElementById('bebsi-helper');
+      const btn    = document.getElementById('bebsi-helper-btn');
+      const bubble = document.getElementById('bebsi-helper-bubble');
+      if(!wrap || !btn || !bubble) return;
+
+      /* — Mini-SVG-Figuren — */
+      const SVGs = {
+        bear: `
+<svg viewBox="0 0 48 48" class="bebsi-figure" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c6f49"/><stop offset="1" stop-color="#7c5538"/></linearGradient></defs>
+  <circle cx="14" cy="14" r="6" fill="#8a6142"/>
+  <circle cx="34" cy="14" r="6" fill="#8a6142"/>
+  <circle cx="24" cy="26" r="18" fill="url(#g1)"/>
+  <ellipse cx="24" cy="31" rx="10" ry="8" fill="#b98b6a"/>
+  <circle cx="18" cy="24" r="2.2" fill="#1f1a12"/><circle cx="30" cy="24" r="2.2" fill="#1f1a12"/>
+  <path d="M19 32c3 3 7 3 10 0" stroke="#1f1a12" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</svg>`,
+        elephant: `
+<svg viewBox="0 0 48 48" class="bebsi-figure" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a9bd"/><stop offset="1" stop-color="#7c93aa"/></linearGradient></defs>
+  <circle cx="12" cy="20" r="8" fill="#8ea3b8"/>
+  <circle cx="36" cy="20" r="8" fill="#8ea3b8"/>
+  <ellipse cx="24" cy="26" rx="18" ry="16" fill="url(#g2)"/>
+  <rect x="22" y="26" width="4" height="12" rx="2" fill="#7f95ac"/>
+  <circle cx="18" cy="24" r="2.2" fill="#1a1f26"/><circle cx="30" cy="24" r="2.2" fill="#1a1f26"/>
+  <path d="M20 33c2.5 2 5.5 2 8 0" stroke="#1a1f26" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</svg>`,
+        penguin: `
+<svg viewBox="0 0 48 48" class="bebsi-figure" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="24" cy="26" rx="16" ry="20" fill="#2c2c2c"/>
+  <ellipse cx="24" cy="29" rx="10" ry="12" fill="#ffffff"/>
+  <circle cx="18" cy="20" r="2.1" fill="#000"/><circle cx="30" cy="20" r="2.1" fill="#000"/>
+  <polygon points="24,22 20,26 28,26" fill="#ffb300"/>
+  <rect x="17" y="40" width="6" height="4" rx="2" fill="#ffb300"/>
+  <rect x="25" y="40" width="6" height="4" rx="2" fill="#ffb300"/>
+</svg>`,
+        dog: `
+<svg viewBox="0 0 48 48" class="bebsi-figure" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c49a6c"/><stop offset="1" stop-color="#a87f55"/></linearGradient></defs>
+  <path d="M10 16c0-6 8-10 14-8 6-2 14 2 14 8v2c0 12-10 18-14 18S10 30 10 18v-2z" fill="url(#g3)"/>
+  <circle cx="18" cy="22" r="2.2" fill="#1f150e"/><circle cx="30" cy="22" r="2.2" fill="#1f150e"/>
+  <path d="M20 30c2.5 2 5.5 2 8 0" stroke="#1f150e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M9 14 l8 6" stroke="#a87f55" stroke-width="6" stroke-linecap="round"/>
+  <path d="M39 14 l-8 6" stroke="#a87f55" stroke-width="6" stroke-linecap="round"/>
+</svg>`
+      };
+
+      /* — Deine Nachrichten — */
+      const MESSAGES = {
+        bear: [
+          "Ich halte dir heute den Rücken warm.",
+          "Ich brumme leise für dich."
+        ],
+        elephant: [
+          "Ich wackle mit den Ohren für dich.",
+          "Ich merk mir den guten Teil vom Tag, Bebsi."
+        ],
+        penguin: [
+          "Flosse an Flosse?",
+          "Ich trage die gute Laune im Frack.",
+          "Plitsch platsch: Hallo, Bebsi.",
+          "Eis kalt draußen, warm hier."
+        ],
+        dog: [
+          "Komm, wir holen ein Häkchen.",
+          "Schwanzwedeln fürs Bebsi."
+        ]
+      };
+
+      /* — Timings — */
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const TOTAL_VISIBLE = 10000;                 // 10 s Figur + Bubble
+      const ENTER  = prefersReduced ? 0 : 600;
+      const BUBBLE_DELAY = prefersReduced ? 0 : 150;
+      const EXIT   = prefersReduced ? 0 : 450;
+      const GAP_MIN_S = prefersReduced ? 120 : 45;
+      const GAP_MAX_S = prefersReduced ? 240 : 110;
+
+      const FIGURES = ["bear","elephant","penguin","dog"];
+      let timers = [];
+      let scheduleId = null;
+
+      const pick = (arr)=> arr[Math.floor(Math.random()*arr.length)];
+      const randomMs = (minS,maxS)=> Math.floor((minS*1000) + Math.random()*((maxS-minS)*1000));
+
+      function setFigure(name){
+        btn.innerHTML = SVGs[name] || '';
+        btn.setAttribute('aria-label', name);
+      }
+      function clearTimers(){
+        timers.forEach(id=>clearTimeout(id));
+        timers = [];
+      }
+
+      // Eine Sequenz abspielen; optional Figur/Text erzwingen
+      function runSequence({figure=null, text=null} = {}){
+        clearTimers();
+
+        const fig = figure || pick(FIGURES);
+        setFigure(fig);
+
+        const msg = (typeof text === 'string') ? text : pick(MESSAGES[fig]);
+
+        // ENTER
+        wrap.setAttribute('data-stage','enter');
+
+        // Bubble zeigen
+        timers.push(setTimeout(()=>{
+          bubble.textContent = msg;
+          wrap.setAttribute('data-stage','bubble');
+        }, ENTER + BUBBLE_DELAY));
+
+        // EXIT nach exakt TOTAL_VISIBLE
+        timers.push(setTimeout(()=>{
+          wrap.setAttribute('data-stage','exit');
+          timers.push(setTimeout(()=> wrap.removeAttribute('data-stage'), EXIT));
+        }, TOTAL_VISIBLE));
+      }
+
+      function scheduleLoop(){
+        if (document.hidden) return;
+        const wait = randomMs(GAP_MIN_S, GAP_MAX_S);
+        scheduleId = setTimeout(()=>{ runSequence(); scheduleLoop(); }, wait);
+      }
+
+      // Interaktion
+      btn.addEventListener('click', ()=>{
+        const stage = wrap.getAttribute('data-stage');
+        if(stage === 'bubble'){
+          clearTimers();
+          wrap.setAttribute('data-stage','exit');
+          timers.push(setTimeout(()=> wrap.removeAttribute('data-stage'), EXIT));
+        }else{
+          runSequence();
+        }
+      });
+      bubble.addEventListener('click', ()=>{
+        const stage = wrap.getAttribute('data-stage');
+        if(stage === 'bubble'){
+          clearTimers();
+          wrap.setAttribute('data-stage','exit');
+          timers.push(setTimeout(()=> wrap.removeAttribute('data-stage'), EXIT));
+        }
+      });
+
+      document.addEventListener('visibilitychange', ()=>{
+        if(document.hidden){
+          clearTimeout(scheduleId); scheduleId=null;
+          clearTimers(); wrap.removeAttribute('data-stage');
+        }else{
+          scheduleLoop();
+        }
+      });
+
+      /* — Startlogik: immer zuerst BÄR + Gruß — */
+      setFigure("bear"); // Figur steht bereit (sichtbar beim Slide-In)
+      setTimeout(()=>{
+        runSequence({
+          figure: "bear",
+          text: "Hallo Bebsi! Ich wünsche dir einen schönen Tag ❤️"
+        });
+      }, 900);
+
+      scheduleLoop();
+    })();
+
+    /* ====== Mobile Scroll Helper ====== */
+    function scrollToProjectOnMobile(){
+      if (!window.matchMedia('(max-width: 720px)').matches) return;
+      const target = refs.projectView;
+      if (!target) return;
+
+      requestAnimationFrame(()=>{
+        const header = document.querySelector('.app-header');
+        const margin = (header?.offsetHeight || 0) + 8;
+        target.style.scrollMarginTop = margin + 'px';
+        target.setAttribute('tabindex','-1');
+        target.focus({ preventScroll:true });
+        target.scrollIntoView({ block:'start', behavior:'smooth' });
+      });
+    }
+
+    /* ====== Events ====== */
+    refs.themeToggle.addEventListener('click', toggleTheme);
+    refs.search.addEventListener('input', e=>{filters.text=e.target.value; renderAll();});
+    refs.status.addEventListener('change', e=>{filters.status=e.target.value; renderAll();});
+    refs.addProject.addEventListener('click', ()=>openProjectDialog());
+    refs.exportBtn.addEventListener('click', exportData);
+    refs.importBtn.addEventListener('click', ()=> refs.importFile.click());
+    refs.importFile.addEventListener('change', importData);
+    refs.resetBtn.addEventListener('click', resetAll);
+
+    /* shortcuts */
+    document.addEventListener('keydown', e=>{
+      if(isTyping(e)) return;
+      if(e.key==='/'){ e.preventDefault(); refs.search.focus(); }
+      if(e.key==='n'){ e.preventDefault(); const pid=currentProjectId() || (state.projects[0] && state.projects[0].id); if(pid) openTaskQuickAdd(pid); }
+      if(e.key==='p'){ e.preventDefault(); openProjectDialog(); }
+      if(e.key==='t'){ e.preventDefault(); toggleTheme(); }
+    });
+
+    function isTyping(e){
+      const t=e.target, tag=(t && t.tagName)||'';
+      return ['INPUT','TEXTAREA','SELECT','BUTTON'].includes(tag) || (t && t.isContentEditable);
+    }
+
+    /* ====== Persistence ====== */
+    function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function loadState(){
+      try{ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):null; }catch{ return null; }
+    }
+
+    /* ====== Models / CRUD ====== */
+    function mkTask(projectId,title,priority='med',dueDate=''){
+      const now=new Date().toISOString();
+      return {id:UID(),projectId,title:title||'Neue Aufgabe',done:false,priority,dueDate,createdAt:now,updatedAt:now,subtasks:[]};
+    }
+    function createProject({name,color='#FFD54F'}){
+      const project={id:UID(),name:name||'Neues Projekt',color,pinned:false,order:state.projects.length};
+      state.projects.push(project); save(); renderAll(); return project;
+    }
+    function updateProject(id, patch){
+      const p=state.projects.find(x=>x.id===id); if(!p) return;
+      Object.assign(p, patch||{}); save(); renderAll();
+    }
+    function deleteProject(id){
+      state.tasks = state.tasks.filter(t=>t.projectId!==id);
+      state.projects = state.projects.filter(p=>p.id!==id);
+      save(); renderAll();
+    }
+    function createTask(projectId, data){
+      const t = mkTask(projectId, data.title, data.priority, data.dueDate);
+      state.tasks.push(t); save(); renderAll(); return t;
+    }
+    function updateTask(id, patch){
+      const t=state.tasks.find(x=>x.id===id); if(!t) return;
+      const wasDone = t.done;
+      Object.assign(t, patch||{}, {updatedAt:new Date().toISOString()});
+      save(); renderAll();
+      if(!wasDone && t.done) confettiBurst();
+    }
+    function deleteTask(id){ state.tasks = state.tasks.filter(t=>t.id!==id); save(); renderAll(); }
+    function addSubtask(taskId, title){
+      const t=state.tasks.find(x=>x.id===taskId); if(!t) return;
+      t.subtasks.push({id:UID(),title:title||'Teilaufgabe',done:false}); save(); renderAll();
+    }
+    function toggleSubtask(taskId, subId){
+      const t=state.tasks.find(x=>x.id===taskId); if(!t) return;
+      const s=t.subtasks.find(s=>s.id===subId); if(!s) return;
+      s.done=!s.done; save(); renderAll();
+    }
+    function deleteSubtask(taskId, subId){
+      const t=state.tasks.find(x=>x.id===taskId); if(!t) return;
+      t.subtasks=t.subtasks.filter(s=>s.id!==subId); save(); renderAll();
+    }
+
+    /* ====== Render ====== */
+    function renderAll(){
+      renderSidebar();
+      renderPinned();
+      renderProjectView(currentProjectId() || (state.projects[0] && state.projects[0].id) || null);
+    }
+
+    function renderSidebar(){
+      const list=refs.projectList; list.innerHTML='';
+      state.projects.slice().sort((a,b)=>a.order-b.order).forEach(p=>{
+        const item=el('div',{class:'project-item','data-id':p.id,role:'treeitem',tabIndex:0});
+        item.addEventListener('click',()=>{ 
+          setCurrentProject(p.id); 
+          renderAll(); 
+          scrollToProjectOnMobile();
+        });
+        item.addEventListener('keydown',(e)=>{ 
+          if(e.key==='Enter' || e.key===' '){ 
+            e.preventDefault(); 
+            setCurrentProject(p.id); 
+            renderAll(); 
+            scrollToProjectOnMobile();
+          }
+        });
+        const left=el('div',{class:'project-left'}, dot(p.color), el('span',{}, p.name));
+        left.style.flex='1';
+        const right=el('div',{});
+        const stop = (fn)=> (e)=>{ e.stopPropagation(); fn(e); };
+        right.append(
+          iconBtn('📌','An- / Abpinnen', stop(()=> updateProject(p.id,{pinned:!p.pinned}))),
+          iconBtn('✎','Bearbeiten', stop(()=> openProjectDialog(p))),
+          iconBtn('🗑','Löschen', stop(async ()=> { if(await confirmProjectDelete(p.name)) deleteProject(p.id); }))
+        );
+        item.append(left,right);
+        list.append(item);
+      });
+    }
+
+    function renderPinned(){
+      const wrap=refs.pinned; wrap.innerHTML='';
+      state.projects.filter(p=>p.pinned).sort((a,b)=>a.order-b.order).forEach(p=>{
+        const pill=el('button',{class:'pill btn-ghost',title:p.name});
+        pill.append(dot(p.color), el('span',{}, p.name));
+        pill.addEventListener('click',()=>{ 
+          setCurrentProject(p.id); 
+          renderAll(); 
+          scrollToProjectOnMobile();
+        });
+        wrap.append(pill);
+      });
+    }
+
+    function renderProjectView(projectId){
+      const view=refs.projectView; view.innerHTML='';
+      if(!projectId){
+        view.append(el('div',{},
+          el('h3',{},'Noch keine Projekte'),
+          el('p',{},'Lege dein erstes Projekt an und füge Aufgaben hinzu.'),
+          btn('+ Projekt','Neues Projekt',()=>openProjectDialog())
+        ));
+        return;
+      }
+      const project=state.projects.find(p=>p.id===projectId); if(!project) return;
+
+      const header=el('div',{class:'project-header'});
+      header.append(
+        el('div',{class:'project-title'}, dot(project.color), el('span',{}, project.name)),
+        el('div',{},
+          btn('＋ Aufgabe','Aufgabe hinzufügen',()=> openTaskQuickAdd(project.id)),
+          btn('📌','An- / Abpinnen',()=> updateProject(project.id,{pinned:!p.pinned})),
+          btn('✎','Projekt bearbeiten',()=> openProjectDialog(project)),
+          btn('🗑','Projekt löschen', async ()=> { if(await confirmProjectDelete(project.name)) deleteProject(project.id); })
+        )
+      );
+
+      const add=el('form',{class:'task-add','aria-label':'Aufgabe hinzufügen'});
+      const title=el('input',{class:'input',type:'text',placeholder:'Neue Aufgabe (n)',required:true});
+      const date=el('input',{class:'input',type:'date'});
+      const prio=el('select',{class:'select'});
+      [['med','MITTEL'],['high','HOCH'],['low','NIEDRIG']].forEach(([v,l])=>{
+        const o=el('option',{value:v}, l); if(v==='med') o.selected=true; prio.append(o);
+      });
+      const addBtn=el('button',{class:'btn btn-primary',type:'submit'},'Hinzufügen');
+      add.append(title,date,prio,addBtn);
+      add.addEventListener('submit',e=>{
+        e.preventDefault();
+        const t=title.value.trim(); if(!t) return;
+        createTask(project.id,{title:t,priority:prio.value,dueDate:date.value});
+        title.value=''; date.value=''; prio.value='med';
+      });
+
+      const ul=el('ul',{class:'task-list'});
+      const tasks = applyFilters(state.tasks.filter(t=>t.projectId===project.id)).sort(taskSort);
+      if(tasks.length===0){
+        ul.append(el('li',{class:'task'}, el('div',{style:'grid-column:1/-1;color:var(--muted)'},'Keine Aufgaben')));
+      } else {
+        tasks.forEach(t=> ul.append(renderTask(t)));
+      }
+
+      view.append(header, add, ul);
+    }
+
+    function renderTask(t){
+      const li=el('li',{class:'task','data-id':t.id});
+      const cb=el('button',{class:'checkbox'+(t.done?' checked':''),'aria-label': t.done?'Als unerledigt markieren':'Als erledigt markieren'}, el('span',{class:'tick'}));
+      cb.addEventListener('click',()=> updateTask(t.id,{done:!t.done}));
+
+      const content=el('div',{});
+      const title=el('div',{class:'title',style:t.done?'text-decoration:line-through':''}, t.title);
+      const meta=el('div',{class:'meta'});
+      if(t.dueDate) meta.append(badge('📅 '+fmtDate(t.dueDate)));
+      meta.append(badge(prioLabel(t.priority), prioClass(t.priority)));
+      content.append(title, meta);
+
+      const actions=el('div',{class:'actions'});
+      actions.append(
+        btn('⟲ Prio','Priorität wechseln',()=>{
+          const order=['low','med','high']; const next=order[(order.indexOf(t.priority)+1)%order.length];
+          updateTask(t.id,{priority:next});
+        }),
+        btn('→ Morgen','Auf morgen verschieben',()=>{
+          const d=new Date(); d.setDate(d.getDate()+1);
+          updateTask(t.id,{dueDate:d.toISOString().slice(0,10)});
+        }),
+        btn('＋ Teil','Teilaufgabe hinzufügen',()=> openSubDialog(t.id)),
+        btn('✎','Bearbeiten',()=> openTaskDialog(t)),
+        btn('🗑','Löschen',()=> deleteTask(t.id))
+      );
+
+      li.append(cb, content, actions);
+
+      if(t.subtasks && t.subtasks.length){
+        const subWrap=el('div',{class:'subtasks'});
+        t.subtasks.forEach(s=>{
+          const row=el('div',{class:'sub-row'});
+          const leftWrap=el('div',{class:'left'});
+          const sCb=el('input',{type:'checkbox'});
+          sCb.checked = s.done;
+          sCb.addEventListener('change',()=> toggleSubtask(t.id, s.id));
+          const st=el('span',{style:s.done?'text-decoration:line-through':''}, s.title);
+          leftWrap.append(sCb, st);
+          const del=btn('🗑','Teilaufgabe löschen',()=> deleteSubtask(t.id, s.id));
+          row.append(leftWrap, del);
+          subWrap.append(row);
+        });
+        li.append(subWrap);
+      }
+
+      const subAdd=el('form',{class:'sub-add'});
+      const subInput=el('input',{class:'input',type:'text',placeholder:'Teilaufgabe hinzufügen…'});
+      const subBtn=el('button',{class:'btn',type:'submit'},'Hinzufügen');
+      subAdd.append(subInput, subBtn);
+      subAdd.addEventListener('submit',e=>{
+        e.preventDefault();
+        const v=subInput.value.trim(); if(!v) return;
+        addSubtask(t.id, v); subInput.value='';
+      });
+      li.append(subAdd);
+      return li;
+    }
+
+    function taskSort(a,b){
+      const pri={high:0,med:1,low:2};
+      const dA=a.dueDate||'9999-12-31'; const dB=b.dueDate||'9999-12-31';
+      if(dA!==dB) return dA.localeCompare(dB);
+      if(a.priority!==b.priority) return pri[a.priority]-pri[b.priority];
+      if(a.done!==b.done) return a.done?1:-1;
+      return a.title.localeCompare(b.title, 'de');
+    }
+
+    /* ====== Dialogs ====== */
+    function openProjectDialog(project){
+      openDialog(project? 'Projekt bearbeiten':'Neues Projekt', form=>{
+        const name=row('Name', input({type:'text',value:project&&project.name || ''}, true));
+        const color=row('Farbe', input({type:'color',value:project&&project.color || '#FFD54F'}));
+        form.append(name.wrap, color.wrap);
+        return ()=>{
+          const nameV=name.input.value.trim() || (project?project.name:'Neues Projekt');
+          const colorV=color.input.value || '#FFD54F';
+          if(project){ updateProject(project.id,{name:nameV,color:colorV}); }
+          else { createProject({name:nameV,color:colorV}); }
+        };
+      });
+    }
+    function openTaskDialog(task){
+      openDialog('Aufgabe bearbeiten', form=>{
+        const title=row('Titel', input({type:'text',value:task.title}, true));
+        const due=row('Fällig', input({type:'date',value:task.dueDate||''}));
+        const prio=row('Priorität', select([['low','NIEDRIG'],['med','MITTEL'],['high','HOCH']], task.priority));
+        form.append(title.wrap, due.wrap, prio.wrap);
+        return ()=>{ updateTask(task.id,{title:title.input.value.trim()||task.title,dueDate:due.input.value,priority:prio.input.value}); };
+      });
+    }
+    function openTaskQuickAdd(projectId){
+      openDialog('Aufgabe hinzufügen', form=>{
+        const title=row('Titel', input({type:'text'}, true));
+        const due=row('Fällig', input({type:'date'}));
+        const prio=row('Priorität', select([['low','NIEDRIG'],['med','MITTEL'],['high','HOCH']], 'med'));
+        form.append(title.wrap, due.wrap, prio.wrap);
+        return ()=>{
+          const t=title.input.value.trim(); if(!t) return;
+          createTask(projectId,{title:t,dueDate:due.input.value,priority:prio.input.value});
+        };
+      });
+    }
+    function openSubDialog(taskId){
+      openDialog('Teilaufgabe hinzufügen', form=>{
+        const title=row('Titel', input({type:'text'}, true));
+        form.append(title.wrap);
+        return ()=>{ const v=title.input.value.trim(); if(!v) return; addSubtask(taskId, v); };
+      });
+    }
+
+    function openDialog(title, builder){
+      const dlg=refs.dialog, form=refs.dialogForm;
+      form.innerHTML=''; form.append(el('h3',{}, title));
+      const onSubmit = builder(form);
+      dlg.showModal();
+      refs.dlgOk.onclick=(e)=>{ e.preventDefault(); if(typeof onSubmit==='function') onSubmit(); dlg.close('ok'); };
+      refs.dlgCancel.onclick=(e)=>{ e.preventDefault(); dlg.close('cancel'); };
+      dlg.addEventListener('cancel',()=> dlg.close('cancel'), {once:true});
+    }
+
+    function row(label,node){ const wrap=el('label',{class:'row'}, el('span',{},label), node); return {wrap, input:node}; }
+    function input(attrs={}, required=false){
+      const isColor = attrs.type==='color';
+      const i=el('input', Object.assign({}, attrs, {class: (attrs.class? attrs.class+' ' : '') + (isColor? '' : 'input')}));
+      if(required) i.required=true; return i;
+    }
+    function select(options, value){
+      const s=el('select',{class:'select'}); options.forEach(([val,label])=>{
+        const opt=el('option',{value:val}, label); if(val===value) opt.selected=true; s.append(opt);
+      }); return s;
+    }
+
+    /* ====== Helpers ====== */
+    async function confirmProjectDelete(name){
+      const dlg = refs.confirmDialog, txt=refs.confirmText; if(!dlg) return true;
+      txt.textContent = `Das Projekt "${name||''}" und alle Aufgaben werden gelöscht.`;
+      return new Promise(res=>{
+        const onClose=()=>{ dlg.removeEventListener('close', onClose); res(dlg.returnValue==='ok'); };
+        dlg.addEventListener('close', onClose, {once:true}); dlg.showModal();
+      });
+    }
+    function setCurrentProject(id){ sessionStorage.setItem('sunshine_current_project', id); }
+    function currentProjectId(){ return sessionStorage.getItem('sunshine_current_project'); }
+    function dot(color){ const d=el('span',{class:'dot'}); d.style.background=color||'#FFD54F'; return d; }
+    function btn(text,label,onClick){ const b=el('button',{class:'btn btn-ghost',type:'button','aria-label':label}, text); b.addEventListener('click',onClick); return b; }
+    function iconBtn(text,label,onClick){ return btn(text,label,onClick); }
+    function badge(text,extra=''){ return el('span',{class:'badge '+extra}, text); }
+    function prioLabel(p){ return p==='high'?'HOCH':p==='low'?'NIEDRIG':'MITTEL'; }
+    function prioClass(p){ return p==='high'?'priority-high':p==='low'?'priority-low':'priority-med'; }
+    function el(tag, attrs={}, ...children){
+      const n=document.createElement(tag);
+      Object.entries(attrs).forEach(([k,v])=>{
+        if(v==null) return;
+        if(k==='class') n.className=v;
+        else if(k==='style') n.setAttribute('style', v);
+        else if(k.startsWith('aria-')||k==='role'||k.startsWith('data-')||k==='tabIndex') n.setAttribute(k, v);
+        else n[k]=v;
+      });
+      children.flat().forEach(ch=>{ if(ch==null) return; if(ch instanceof Node) n.appendChild(ch); else n.appendChild(document.createTextNode(String(ch))); });
+      return n;
+    }
+
+    /* ====== Export / Import / Reset ====== */
+    function exportData(){
+      const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `bebsi-todo-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+    function importData(e){
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = ()=> {
+        try{
+          const data = JSON.parse(reader.result);
+          if(!data || !Array.isArray(data.projects) || !Array.isArray(data.tasks)) throw new Error('Ungültiges Format');
+          state = data; save(); renderAll();
+        }catch(err){ alert('Import fehlgeschlagen: '+ err.message); }
+        e.target.value = '';
+      };
+      reader.readAsText(f);
+    }
+    function resetAll(){
+      if(!confirm('Wirklich alles löschen?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem('sunshine_current_project');
+      state = {projects:[],tasks:[]}; save(); renderAll();
+    }
+
+    /* ====== Konfetti ====== */
+    function confettiBurst(){
+      const wrap = refs.confetti; if(!wrap) return;
+      const n = 18 + Math.floor(Math.random()*10);
+      for(let i=0;i<n;i++){
+        const piece = document.createElement('i');
+        piece.style.left = Math.random()*100 + '%';
+        piece.style.background = ['#FFD54F','#FFEB3B','#ff5a5f','#43a047','#ff9800'][i%5];
+        piece.style.transform = `translateY(0) rotate(${Math.random()*360}deg)`;
+        piece.style.animationDelay = (i*0.02)+'s';
+        wrap.appendChild(piece);
+        setTimeout(()=>piece.remove(), 1400);
+      }
+    }
+
+    /* ====== Boot ====== */
+    renderAll();
+    window.__sunshine={state,createProject,updateProject,deleteProject,createTask,updateTask,deleteTask,todayISO};
+  })();
+  </script>
+</body>
+</html>
