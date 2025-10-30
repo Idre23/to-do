@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <title>Bebsi To-Do</title>
+  <title>Bexxxxxbsi To-Do</title>
 
   <style>
     :root{
@@ -98,10 +98,16 @@
       padding:10px 14px; border-radius:12px;
       border:1px solid var(--border); background:var(--bg-elev); color:var(--text);
       cursor:pointer; display:flex; align-items:center; gap:8px; justify-content:center;
-      min-height:44px; height:44px;
+      min-height:44px; height:44px; user-select:none; -webkit-tap-highlight-color: transparent;
+      transition: transform .05s ease-in-out, background .15s ease;
     }
+    .btn:active{ transform: translateY(1px); }
     .btn-primary{ background:var(--brand); color:var(--brand-contrast); border-color:#e7c24a }
     .btn-ghost{ background:transparent; border-color:transparent }
+    .btn.block{ width:100%; }
+    .toolbar{ display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:4px; scroll-snap-type:x mandatory; }
+    .toolbar .btn{ flex:0 0 auto; scroll-snap-align:start; }
+
     .project-list{ display:flex; flex-direction:column; gap:6px }
     .project-item{
       display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -158,14 +164,15 @@
     .priority-high{ color:#fff; background:var(--priority-high); border-color:transparent }
     .priority-med{ color:#1b0e00; background:#ffd49f; border-color:#ffc37a }
     .priority-low{ color:#fff; background:var(--priority-low); border-color:transparent }
-    .actions{ display:inline-flex; gap:6px; flex-wrap:wrap; justify-self:end }
+    .actions{ display:inline-flex; gap:6px; flex-wrap:wrap; justify-self:end; }
 
     /* Subtasks */
     .subtasks{ margin-top:6px; display:grid; gap:6px }
     .sub-row{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg) }
     .sub-row .left{ display:flex; align-items:center; gap:8px }
-    .sub-add{ display:flex; gap:6px }
-    .sub-add .input{ flex:1 }
+    .sub-add{ display:flex; gap:8px; align-items:center }
+    .sub-add .input{ flex:1; min-width:0; height:48px; font-size:16px }
+    .sub-add .btn{ flex:0 0 auto; height:48px; line-height:1; padding:0 16px }
 
     /* Modal */
     dialog{ border:none; border-radius:14px; padding:16px; width:min(520px,92vw); background:var(--bg-elev); color:var(--text); box-shadow:var(--shadow); max-width:100% }
@@ -193,21 +200,26 @@
       .project-item{ padding:12px }
 
       .task{ grid-template-columns:auto minmax(0,1fr); align-items:start; }
-      .task > .actions{ grid-column:1/-1; margin-top:6px; justify-content:flex-end; }
+      .task > .actions{ grid-column:1/-1; margin-top:6px; justify-content:flex-start; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:4px; }
       .task > *{ min-width:0; }
       .checkbox{ width:24px; height:24px; border-radius:8px }
       .task-add .input, .task-add .select{ flex:1; width:100% }
+      .task-add .btn{ flex:1 1 100%; }
       .layout{ padding:12px }
       .sidebar,.main,.card{ width:100% }
+      dialog{ width:96vw; max-height:85dvh; overflow:auto; }
+      .project-header{ gap:8px; }
+      .project-header .toolbar{ width:100%; }
     }
     @media (max-width:430px){
       .layout{ padding:10px; gap:12px; }
       .card{ padding:12px; border-radius:14px; }
       .task{ padding:10px; }
       .icon-btn{ width:44px; height:44px; }
-      .btn, .input, .select{ min-height:44px; }
+      .btn, .input, .select{ min-height:48px; height:48px; }
       .search .input{ width:100%; }
       a,button,input,label{ -webkit-tap-highlight-color: rgba(0,0,0,.08); }
+      .toolbar{ gap:6px; }
     }
 
     /* Print */
@@ -225,7 +237,7 @@
 
     @media (max-width:1024px){
       .task{ grid-template-columns:28px minmax(0,1fr); }
-      .task > .actions{ grid-column:1/-1; justify-content:flex-end; margin-top:8px; }
+      .task > .actions{ grid-column:1/-1; justify-content:flex-start; margin-top:8px; }
     }
 
     /* === Bebsi Helper (slide-in + Bubble, 10s sichtbar) === */
@@ -664,7 +676,7 @@
     /* shortcuts */
     document.addEventListener('keydown', e=>{
       if(isTyping(e)) return;
-      if(e.key==='/'){ e.preventDefault(); refs.search.focus(); }
+      if(e.key=='/'){ e.preventDefault(); refs.search.focus(); }
       if(e.key==='n'){ e.preventDefault(); const pid=currentProjectId() || (state.projects[0] && state.projects[0].id); if(pid) openTaskQuickAdd(pid); }
       if(e.key==='p'){ e.preventDefault(); openProjectDialog(); }
       if(e.key==='t'){ e.preventDefault(); toggleTheme(); }
@@ -754,7 +766,7 @@
         const right=el('div',{});
         const stop = (fn)=> (e)=>{ e.stopPropagation(); fn(e); };
         right.append(
-          iconBtn('📌','An- / Abpinnen', stop(()=> updateProject(p.id,{pinned:!p.pinned}))),
+          iconBtn('📌','An- / Abpinnen', stop(()=> updateProject(p.id,{pinned:!p.pinned})) ),
           iconBtn('✎','Bearbeiten', stop(()=> openProjectDialog(p))),
           iconBtn('🗑','Löschen', stop(async ()=> { if(await confirmProjectDelete(p.name)) deleteProject(p.id); }))
         );
@@ -792,9 +804,9 @@
       const header=el('div',{class:'project-header'});
       header.append(
         el('div',{class:'project-title'}, dot(project.color), el('span',{}, project.name)),
-        el('div',{},
+        el('div',{class:'toolbar'},
           btn('＋ Aufgabe','Aufgabe hinzufügen',()=> openTaskQuickAdd(project.id)),
-          btn('📌','An- / Abpinnen',()=> updateProject(project.id,{pinned:!p.pinned})),
+          btn('📌','An- / Abpinnen',()=> updateProject(project.id,{pinned:!project.pinned})),
           btn('✎','Projekt bearbeiten',()=> openProjectDialog(project)),
           btn('🗑','Projekt löschen', async ()=> { if(await confirmProjectDelete(project.name)) deleteProject(project.id); })
         )
@@ -839,7 +851,7 @@
       meta.append(badge(prioLabel(t.priority), prioClass(t.priority)));
       content.append(title, meta);
 
-      const actions=el('div',{class:'actions'});
+      const actions=el('div',{class:'actions toolbar'});
       actions.append(
         btn('⟲ Prio','Priorität wechseln',()=>{
           const order=['low','med','high']; const next=order[(order.indexOf(t.priority)+1)%order.length];
@@ -875,7 +887,7 @@
 
       const subAdd=el('form',{class:'sub-add'});
       const subInput=el('input',{class:'input',type:'text',placeholder:'Teilaufgabe hinzufügen…'});
-      const subBtn=el('button',{class:'btn',type:'submit'},'Hinzufügen');
+      const subBtn=el('button',{class:'btn btn-primary',type:'submit'},'Hinzufügen');
       subAdd.append(subInput, subBtn);
       subAdd.addEventListener('submit',e=>{
         e.preventDefault();
