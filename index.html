@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <title>Bexxxxxbsi To-Do</title>
+  <title>Bebsi To-Do</title>
 
   <style>
     :root{
@@ -58,13 +58,17 @@
       background:var(--bg-elev); color:var(--text);
       border:1px solid var(--border); border-radius:12px;
       padding:10px 12px; box-shadow:var(--shadow); line-height:1.2;
-      font-size:16px;
+      font-size:16px; background-clip:padding-box;
       height:44px;
     }
     .input::placeholder{ color:var(--muted) }
     .input:hover{ border-color:#d8d2bf }
     .input:focus{ outline:2px solid var(--focus); outline-offset:2px }
     input[type="date"].input{ padding-right:12px }
+
+    /* Mobile hardening */
+    html{ -webkit-text-size-adjust:100%; }
+    input,select,textarea,button{ font:inherit; }
 
     /* Select */
     .select{
@@ -178,7 +182,9 @@
     dialog{ border:none; border-radius:14px; padding:16px; width:min(520px,92vw); background:var(--bg-elev); color:var(--text); box-shadow:var(--shadow); max-width:100% }
     dialog::backdrop{ background:rgba(0,0,0,.35) }
     .row{ display:grid; gap:6px; margin:6px 0 }
-    .row>input,.row>select,.row>textarea{ padding:0; border:none }
+    .row>input:not(.input),.row>select:not(.select),.row>textarea{ padding:0; border:none }
+    /* ensure styled controls inside rows keep proper padding/borders */
+    .row .input, .row .select{ padding:10px 12px; border:1px solid var(--border); border-radius:12px; }
 
     /* Konfetti */
     .confetti{ position:fixed; inset:0; pointer-events:none; overflow:hidden }
@@ -213,6 +219,14 @@
     }
     @media (max-width:430px){
       .layout{ padding:10px; gap:12px; }
+      .card{ padding:12px; border-radius:14px; }
+      .task{ padding:10px; }
+      .icon-btn{ width:44px; height:44px; }
+      .btn, .input, .select{ min-height:48px; height:48px; font-size:16px; line-height:1.2; }
+      .search .input{ width:100%; }
+      a,button,input,label{ -webkit-tap-highlight-color: rgba(0,0,0,.08); }
+      .toolbar{ gap:6px; }
+    }
       .card{ padding:12px; border-radius:14px; }
       .task{ padding:10px; }
       .icon-btn{ width:44px; height:44px; }
